@@ -56,10 +56,10 @@ final class Browser: ObservableObject {
 }
 
 struct ContentView: View {
-    @AppStorage("serverURL") var serverURL = "http://100.64.0.1:8080/"
+    @AppStorage("serverURL") var serverURL = "http://100.73.161.45:8080/"
     @State var path: [URL] = []
     @State var showSettings = false
-    var root: URL { URL(string: serverURL) ?? URL(string: "http://100.64.0.1:8080/")! }
+    var root: URL { URL(string: serverURL) ?? URL(string: "http://100.73.161.45:8080/")! }
     var body: some View {
         NavigationStack(path: $path) {
             FolderView(url: root, isRoot: true)
@@ -209,9 +209,9 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section("服务器地址") {
-                    TextField("http://100.64.0.1:8080/", text: $draft)
+                    TextField("http://100.73.161.45:8080/", text: $draft)
                         .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                    Button("Tailscale 我的电脑（100.64.0.1:8080）") { draft = "http://100.64.0.1:8080/" }
+                    Button("Tailscale 我的电脑（100.73.161.45:8080）") { draft = "http://100.73.161.45:8080/" }
                     Button("局域网示例（改成电脑 IP）") { draft = "http://192.168.1.10:8080/" }
                 }
                 Section("电脑上先开文件服务器") {
