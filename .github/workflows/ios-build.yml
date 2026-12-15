@@ -1,0 +1,31 @@
+name: iOS Build
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        run: xcodegen generate
+      - name: Build unsigned
+        run: |
+          set -o pipefail
+          xcodebuild -project Player.xcodeproj -scheme Player -configuration Release -sdk iphoneos -derivedDataPath build/DerivedData -destination 'generic/platform=iOS' CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" ONLY_ACTIVE_ARCH=NO clean build
+      - name: Package IPA
+        run: |
+          set -e
+          mkdir -p build/Payload
+          cp -R build/DerivedData/Build/Products/Release-iphoneos/Player.app build/Payload/
+          rm -rf build/Payload/Player.app/_CodeSignature
+          cd build && zip -qry NekoPlayer.ipa Payload && ls -lh NekoPlayer.ipa && shasum -a 256 NekoPlayer.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NekoPlayer-ipa
+          path: build/NekoPlayer.ipa
+          if-no-files-found: error
