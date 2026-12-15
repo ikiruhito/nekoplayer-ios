@@ -81,36 +81,56 @@ struct FolderView: View {
     @State var directURL = ""
     var shown: [Entry] { query.isEmpty ? browser.entries : browser.entries.filter { $0.name.localizedCaseInsensitiveContains(query) } }
     var body: some View {
-        List {
-            if isRoot {
-                Section("直接播放链接") {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                if isRoot {
                     HStack {
                         TextField("粘贴视频直链 http://…/movie.mp4", text: $directURL)
+                            .textFieldStyle(.roundedBorder)
                             .textInputAutocapitalization(.never).autocorrectionDisabled()
                         Button("播放") { if let u = URL(string: directURL.trimmingCharacters(in: .whitespaces)) { playing = Entry(url: u) } }
-                            .disabled(directURL.isEmpty)
+                            .buttonStyle(.borderedProminent).disabled(directURL.isEmpty)
+                    }.padding(.horizontal)
+                }
+                if browser.loading { HStack { ProgressView(); Text("加载中…") }.padding(.horizontal) }
+                if let e = browser.error { Text(e).foregroundStyle(.orange).font(.callout).padding(.horizontal) }
+                // 瀑布流网格：文件夹/电视剧/电影海报墙
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 108, maximum: 160), spacing: 14)], spacing: 14) {
+                    ForEach(shown) { entry in
+                        if entry.isDir {
+                            NavigationLink(value: entry.url) { tile(entry) }.foregroundStyle(.primary)
+                        } else if entry.isVideo || entry.isAudio {
+                            Button { playing = entry } label: { tile(entry) }.foregroundStyle(.primary)
+                        } else if entry.isImage {
+                            NavigationLink { ImageView(url: entry.url) } label: { tile(entry) }.foregroundStyle(.primary)
+                        } else { tile(entry).foregroundStyle(.secondary) }
                     }
-                }
-            }
-            if browser.loading { HStack { ProgressView(); Text("加载中…") } }
-            if let e = browser.error { Text(e).foregroundStyle(.orange).font(.callout) }
-            Section(isRoot ? "电脑文件" : "文件") {
-                ForEach(shown) { entry in
-                    if entry.isDir {
-                        NavigationLink(value: entry.url) { row(entry) }
-                    } else if entry.isVideo || entry.isAudio {
-                        Button { playing = entry } label: { row(entry) }.foregroundStyle(.primary)
-                    } else if entry.isImage {
-                        NavigationLink { ImageView(url: entry.url) } label: { row(entry) }
-                    } else { row(entry).foregroundStyle(.secondary) }
-                }
-            }
+                }.padding(.horizontal)
+            }.padding(.vertical)
         }
         .navigationTitle(isRoot ? "NekoPlayer" : (url.lastPathComponent.removingPercentEncoding ?? "文件夹"))
-        .searchable(text: $query, prompt: "搜索文件")
+        .searchable(text: $query, prompt: "搜索电视剧/文件")
         .refreshable { await browser.load(url) }
         .task(id: url) { await browser.load(url) }
         .fullScreenCover(item: $playing) { PlayerView(entry: $0) }
+    }
+    func tile(_ e: Entry) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14).fill(e.isDir ? Color.yellow.opacity(0.18) : Color.cyan.opacity(0.15))
+                    .aspectRatio(0.78, contentMode: .fit)
+                Image(systemName: e.icon).font(.system(size: 40))
+                    .foregroundStyle(e.isDir ? .yellow : .cyan)
+                if e.isVideo || e.isAudio {
+                    Image(systemName: "play.circle.fill").font(.title2).foregroundStyle(.white)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).padding(8)
+                }
+            }
+            Text(e.name).font(.caption).lineLimit(3).multilineTextAlignment(.leading)
+            if e.isVideo && !["mp4","mov","m4v"].contains(e.ext) {
+                Text("\(e.ext.uppercased()) 可能不支持").font(.caption2).foregroundStyle(.orange)
+            }
+        }
     }
     func row(_ e: Entry) -> some View {
         HStack(spacing: 12) {
