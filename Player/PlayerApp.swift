@@ -79,11 +79,35 @@ struct FolderView: View {
     @State var query = ""
     @State var playing: Entry?
     @State var directURL = ""
-    var shown: [Entry] { query.isEmpty ? browser.entries : browser.entries.filter { $0.name.localizedCaseInsensitiveContains(query) } }
+    @State var filter = "全部"
+    var shown: [Entry] {
+        var list = browser.entries
+        switch filter {
+        case "文件夹": list = list.filter { $0.isDir }
+        case "视频": list = list.filter { $0.isVideo }
+        case "图片": list = list.filter { $0.isImage }
+        case "音频": list = list.filter { $0.isAudio }
+        default: break
+        }
+        return query.isEmpty ? list : list.filter { $0.name.localizedCaseInsensitiveContains(query) }
+    }
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 if isRoot {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text("我的电脑 · ves").font(.title2.bold())
+                        Text("Tailscale / 局域网 NAS · 瀑布流浏览 · 点视频直接播放").font(.caption).foregroundStyle(.secondary)
+                    }.padding(.horizontal)
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 10) {
+                            ForEach(["全部","文件夹","视频","图片","音频"], id: \.self) { f in
+                                Button(f) { filter = f }
+                                    .buttonStyle(.borderedProminent)
+                                    .tint(filter == f ? .cyan : .gray.opacity(0.4))
+                            }
+                        }.padding(.horizontal)
+                    }
                     HStack {
                         TextField("粘贴视频直链 http://…/movie.mp4", text: $directURL)
                             .textFieldStyle(.roundedBorder)
